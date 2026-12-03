@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><title>视频下载器验收页面</title
+  ><style>
+    body {
+      font-family: system-ui;
+      margin: 32px;
+      max-width: 1000px;
+    }
+    video {
+      width: 320px;
+    }
+    button,
+    a {
+      display: inline-block;
+      margin: 8px;
+      padding: 8px;
+    }
+    section {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+    }
+  </style>
+  <h1>视频下载器验收页面</h1>
+  <p>
+    扩展加载后打开此页。下面的“触发请求”用于验证网络发现，实际下载和封装由扩展完成。
+  </p>
+  <section>
+    <h2>MP4 直链</h2>
+    <video controls src="/media/sample.mp4"></video
+    ><video controls src="/no-extension"></video>
+  </section>
+  <section>
+    <h2>动态视频 / iframe</h2>
+    <button id="dynamic">插入动态视频</button>
+    <div id="mount"></div>
+    <iframe src="/frame.html" title="iframe 视频"></iframe>
+  </section>
+  <section>
+    <h2>分片流</h2>
+    <div id="streams"></div>
+  </section>
+  <section>
+    <h2>故障与边界</h2>
+    <div id="errors"></div>
+  </section>
+  <script src="/page.js"></script>
+</html>

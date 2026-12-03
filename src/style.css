@@ -1,0 +1,240 @@
+:root {
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #202b40;
+  background: #f4f5f7;
+  font-size: 13px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  width: 560px;
+}
+body.sidepanel,
+body.tasks {
+  width: 100%;
+  min-width: 280px;
+}
+main {
+  padding: 12px;
+  min-height: 360px;
+  padding-bottom: 72px;
+}
+.sidepanel main {
+  min-height: 100vh;
+}
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 2px 14px;
+  font-size: 16px;
+}
+.download-card {
+  display: flex;
+  gap: 12px;
+  background: white;
+  border: 1px solid #dfe3e9;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 4px #17233d08;
+}
+[hidden] {
+  display: none !important;
+}
+.cover {
+  flex: 0 0 112px;
+  height: 76px;
+  background: #e8edf5;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: #7a879b;
+  position: relative;
+  overflow: hidden;
+}
+.cover img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card-body {
+  flex: 1;
+  min-width: 0;
+}
+h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+p {
+  margin: 6px 0;
+}
+.source,
+.muted,
+.panel-hint {
+  color: #748094;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.tag {
+  color: #0087c5;
+  background: #e7f5fd;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 11px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 12px;
+}
+.percentage {
+  white-space: nowrap;
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 9px;
+  margin: 9px 0;
+  accent-color: #009cdb;
+}
+.card-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+button,
+select,
+textarea {
+  font: inherit;
+  border: 1px solid #d5dbe5;
+  background: white;
+  color: inherit;
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover {
+  background: #edf5ff;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #008acb;
+  outline-offset: 2px;
+}
+.primary {
+  background: #008bcb;
+  border-color: #008bcb;
+  color: white;
+}
+.primary:hover {
+  background: #0076b0;
+}
+.card-actions select {
+  flex: 1;
+  min-width: 90px;
+  max-width: 100%;
+}
+.options {
+  margin-top: 8px;
+  font-size: 12px;
+}
+summary {
+  cursor: pointer;
+  color: #61718a;
+}
+.options label {
+  display: block;
+  margin: 8px 0 4px;
+}
+.options textarea,
+.options select {
+  width: 100%;
+}
+textarea {
+  resize: vertical;
+}
+.history {
+  margin-top: 24px;
+}
+.history > summary {
+  padding: 8px 0 12px;
+  border-top: 1px solid #dfe3e9;
+}
+.history .cover {
+  flex-basis: 64px;
+  height: 46px;
+}
+.panel-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #fff;
+  border-top: 1px solid #dfe3e9;
+  z-index: 2;
+}
+.panel-hint {
+  text-align: center;
+  margin: 18px 0 0;
+}
+.empty {
+  padding: 30px 12px;
+  text-align: center;
+  color: #748094;
+}
+.notice {
+  background: #fff1df;
+  color: #8b541c;
+  padding: 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+@media (max-width: 400px) {
+  .cover {
+    flex-basis: 72px;
+    height: 52px;
+  }
+  .download-card {
+    gap: 8px;
+  }
+  main {
+    padding: 8px;
+    padding-bottom: 72px;
+  }
+  .card-actions {
+    justify-content: flex-start;
+  }
+  .panel-footer {
+    padding: 10px 8px;
+  }
+}

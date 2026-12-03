@@ -1,0 +1,218 @@
+import { mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import ffmpeg from "@ffmpeg-installer/ffmpeg";
+const root = resolve("fixtures/media");
+rmSync(root, { recursive: true, force: true });
+mkdirSync(root, { recursive: true });
+function run(args) {
+  const r = spawnSync(
+    ffmpeg.path,
+    ["-hide_banner", "-loglevel", "error", "-y", ...args],
+    { stdio: "inherit" },
+  );
+  if (r.status !== 0) throw new Error("FFmpeg fixture generation failed");
+}
+run([
+  "-f",
+  "lavfi",
+  "-i",
+  "testsrc=size=320x180:rate=25",
+  "-f",
+  "lavfi",
+  "-i",
+  "sine=frequency=440:sample_rate=48000",
+  "-t",
+  "6",
+  "-c:v",
+  "libx264",
+  "-pix_fmt",
+  "yuv420p",
+  "-g",
+  "50",
+  "-c:a",
+  "aac",
+  "-movflags",
+  "+faststart",
+  `${root}/sample.mp4`,
+]);
+for (const height of [180, 90])
+  run([
+    "-i",
+    `${root}/sample.mp4`,
+    "-vf",
+    `scale=-2:${height}`,
+    "-c:v",
+    "libx264",
+    "-g",
+    "50",
+    "-c:a",
+    "aac",
+    "-hls_time",
+    "2",
+    "-hls_list_size",
+    "0",
+    `${root}/hls-${height}.m3u8`,
+  ]);
+writeFileSync(
+  `${root}/master.m3u8`,
+  "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=240000,RESOLUTION=320x180\nhls-180.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=120000,RESOLUTION=160x90\nhls-90.m3u8\n",
+);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-an",
+  "-c:v",
+  "libx264",
+  "-g",
+  "50",
+  "-hls_time",
+  "2",
+  "-hls_list_size",
+  "0",
+  "-hls_segment_type",
+  "fmp4",
+  "-hls_fmp4_init_filename",
+  "video-init.mp4",
+  `${root}/video.m3u8`,
+]);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-vn",
+  "-c:a",
+  "copy",
+  "-hls_time",
+  "2",
+  "-hls_list_size",
+  "0",
+  "-hls_segment_type",
+  "fmp4",
+  "-hls_fmp4_init_filename",
+  "audio-init.mp4",
+  `${root}/audio.m3u8`,
+]);
+writeFileSync(
+  `${root}/separate.m3u8`,
+  '#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="测试音轨",DEFAULT=YES,URI="audio.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=240000,RESOLUTION=320x180,AUDIO="audio"\nvideo.m3u8\n',
+);
+writeFileSync(`${root}/key.bin`, Buffer.from("0123456789abcdef"));
+writeFileSync(`${root}/key-info`, `key.bin\n${root}/key.bin\n`);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-c",
+  "copy",
+  "-hls_time",
+  "2",
+  "-hls_list_size",
+  "0",
+  "-hls_key_info_file",
+  `${root}/key-info`,
+  `${root}/encrypted.m3u8`,
+]);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-c",
+  "copy",
+  "-f",
+  "dash",
+  "-seg_duration",
+  "2",
+  "-use_template",
+  "1",
+  "-use_timeline",
+  "1",
+  "-init_seg_name",
+  "timeline-init-$RepresentationID$.m4s",
+  "-media_seg_name",
+  "timeline-chunk-$RepresentationID$-$Number%05d$.m4s",
+  `${root}/sample.mpd`,
+]);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-c",
+  "copy",
+  "-f",
+  "dash",
+  "-seg_duration",
+  "2",
+  "-use_template",
+  "0",
+  "-init_seg_name",
+  "list-init-$RepresentationID$.m4s",
+  "-media_seg_name",
+  "list-chunk-$RepresentationID$-$Number%05d$.m4s",
+  `${root}/list.mpd`,
+]);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-c",
+  "copy",
+  "-f",
+  "dash",
+  "-seg_duration",
+  "2",
+  "-use_template",
+  "1",
+  "-use_timeline",
+  "0",
+  "-init_seg_name",
+  "duration-init-$RepresentationID$.m4s",
+  "-media_seg_name",
+  "duration-chunk-$RepresentationID$-$Number%05d$.m4s",
+  `${root}/duration.mpd`,
+]);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-c",
+  "copy",
+  "-hls_time",
+  "2",
+  "-hls_list_size",
+  "0",
+  "-hls_flags",
+  "single_file",
+  `${root}/range.m3u8`,
+]);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-c:v",
+  "libvpx-vp9",
+  "-c:a",
+  "libopus",
+  `${root}/sample.webm`,
+]);
+writeFileSync(`${root}/bad-init.m3u8`, readFileSync(`${root}/video.m3u8`));
+// Use the DASH muxer's canonical init-only fMP4 output for the HLS video track.
+writeFileSync(
+  `${root}/video.m3u8`,
+  '#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MAP:URI="timeline-init-0.m4s"\n#EXTINF:2,\ntimeline-chunk-0-00001.m4s\n#EXTINF:2,\ntimeline-chunk-0-00002.m4s\n#EXTINF:2,\ntimeline-chunk-0-00003.m4s\n#EXT-X-ENDLIST\n',
+);
+if (process.argv.includes("--large"))
+  run([
+    "-stream_loop",
+    "399",
+    "-i",
+    `${root}/sample.mp4`,
+    "-c",
+    "copy",
+    "-movflags",
+    "+faststart",
+    `${root}/large.mp4`,
+  ]);
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-c:v",
+  "ffv1",
+  "-c:a",
+  "flac",
+  `${root}/unsupported.mkv`,
+]);
+console.log("Generated test media in", root);

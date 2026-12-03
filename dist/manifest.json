@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "网页视频下载器",
+  "version": "1.0.4",
+  "minimum_chrome_version": "116",
+  "description": "发现网页中的直链、HLS、DASH 点播视频，在浏览器内无损封装为 MP4。",
+  "permissions": [
+    "sidePanel",
+    "webRequest",
+    "downloads",
+    "storage",
+    "offscreen",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "网页视频下载器",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.bilibili.com/video/*"],
+      "js": ["bili-page.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}

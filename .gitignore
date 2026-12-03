@@ -1,0 +1,11 @@
+node_modules/
+.browser-profile/
+test-results/
+fixtures/media/
+
+# Local backups, OS metadata, and duplicate release packages
+.DS_Store
+Thumbs.db
+*.bak
+web-video-downloader/
+web-video-downloader*.zip
