@@ -191,3 +191,61 @@ it("拒绝无法正确归一化的 DASH 时间偏移", () => {
     ),
   ).toThrow("presentationTimeOffset");
 });
+
+it("HLS 响应体停滞会超时退出并取消读取", async () => {
+  vi.useFakeTimers();
+  const { saveResponse } = await import("../src/net");
+  const cancelled = vi.fn();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(new ReadableStream({ cancel: cancelled })),
+      ),
+  );
+  const result = saveResponse(
+    "https://a",
+    {},
+    new WritableStream(),
+    () => {},
+    1000,
+  ).catch((e) => e);
+  await vi.advanceTimersByTimeAsync(1001);
+  expect((await result).message).toContain("没有返回数据");
+  expect(cancelled).toHaveBeenCalled();
+});
+
+it("HLS 持续收到数据时重置空闲超时，允许长时间下载", async () => {
+  vi.useFakeTimers();
+  const { saveResponse } = await import("../src/net");
+  let source!: ReadableStreamDefaultController<Uint8Array>;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response(
+        new ReadableStream({
+          start(c) {
+            source = c;
+          },
+        }),
+      ),
+    ),
+  );
+  let bytes = 0;
+  const result = saveResponse(
+    "https://a",
+    {},
+    new WritableStream(),
+    (n) => (bytes += n),
+    1000,
+  );
+  for (let i = 0; i < 4; i++) {
+    await vi.advanceTimersByTimeAsync(600);
+    source.enqueue(new Uint8Array(10));
+    await vi.advanceTimersByTimeAsync(0);
+  }
+  source.close();
+  await result;
+  expect(bytes).toBe(40);
+});

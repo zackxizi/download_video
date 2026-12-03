@@ -58,6 +58,20 @@ writeFileSync(
   `${root}/master.m3u8`,
   "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=240000,RESOLUTION=320x180\nhls-180.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=120000,RESOLUTION=160x90\nhls-90.m3u8\n",
 );
+// Non-zero input timestamps must not be used as elapsed output duration.
+run([
+  "-i",
+  `${root}/sample.mp4`,
+  "-c",
+  "copy",
+  "-output_ts_offset",
+  "36000",
+  "-hls_time",
+  "2",
+  "-hls_list_size",
+  "0",
+  `${root}/offset.m3u8`,
+]);
 run([
   "-i",
   `${root}/sample.mp4`,

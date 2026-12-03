@@ -36,6 +36,56 @@ export async function request(
   }
 }
 
+/** Bound idle network waits, including stalled response bodies, without limiting total download time. */
+export async function saveResponse(
+  url: string | URL | Request,
+  init: RequestInit,
+  target: WritableStream<Uint8Array>,
+  onBytes: (bytes: number) => void,
+  idleMs = 60000,
+) {
+  const timeout = new AbortController();
+  const signal = AbortSignal.any([
+    timeout.signal,
+    ...(init.signal ? [init.signal] : []),
+  ]);
+  let timer: ReturnType<typeof setTimeout>;
+  const reset = () => {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () =>
+        timeout.abort(
+          new Error("网络连续 60 秒没有返回数据，请检查连接后重新下载"),
+        ),
+      idleMs,
+    );
+  };
+  reset();
+  try {
+    const response = await request(url, { ...init, signal });
+    if (!response.body) throw new Error("媒体响应为空");
+    reset();
+    await response.body
+      .pipeThrough(
+        new TransformStream<Uint8Array, Uint8Array>({
+          transform(chunk, sink) {
+            reset();
+            onBytes(chunk.byteLength);
+            sink.enqueue(chunk);
+          },
+        }),
+      )
+      .pipeTo(target, { signal });
+    return response;
+  } catch (e) {
+    if (init.signal?.aborted) throw init.signal.reason;
+    if (timeout.signal.aborted) throw timeout.signal.reason;
+    throw e;
+  } finally {
+    clearTimeout(timer!);
+  }
+}
+
 /** Holds a slot until the whole response has been written, not just its headers. */
 export function limitConcurrency(max: number) {
   let active = 0;

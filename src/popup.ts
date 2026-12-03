@@ -34,6 +34,16 @@ footer.append(
 if (!document.body.classList.contains("sidepanel")) {
   footer.append(
     button("侧边栏", () => {
+      if (!chrome.sidePanel?.open) {
+        const declared = chrome.runtime
+          .getManifest()
+          .permissions?.includes("sidePanel");
+        throw new Error(
+          declared
+            ? "当前浏览器未提供侧边栏接口。请更新浏览器并重新加载扩展。"
+            : "扩展仍使用旧权限：请先取消或等待当前下载完成，再到扩展管理页点击「重新加载」，然后重新打开此面板。无需重新安装。日常下载不会打开新标签页。",
+        );
+      }
       // Invoke directly in the click handler, before any asynchronous work.
       return chrome.sidePanel.open({ windowId }).then(() => {
         if (!document.body.classList.contains("tasks")) window.close();

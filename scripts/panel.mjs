@@ -84,6 +84,22 @@ try {
     () => !document.querySelector(".history .download-card"),
   );
   await panel.bringToFront();
+  await panel.evaluate(() => {
+    window.savedSidePanel = chrome.sidePanel;
+    window.savedManifest = chrome.runtime.getManifest.bind(chrome.runtime);
+    chrome.sidePanel = undefined;
+    chrome.runtime.getManifest = () => ({
+      ...window.savedManifest(),
+      permissions: [],
+    });
+  });
+  await panel.getByRole("button", { name: "侧边栏", exact: true }).click();
+  await panel.getByText(/扩展仍使用旧权限/).waitFor();
+  assert.equal(await panel.getByText(/Cannot read properties/).count(), 0);
+  await panel.evaluate(() => {
+    chrome.sidePanel = window.savedSidePanel;
+    chrome.runtime.getManifest = window.savedManifest;
+  });
   await panel.getByRole("button", { name: "侧边栏", exact: true }).click();
   await panel.waitForFunction(
     async () =>

@@ -177,6 +177,7 @@ try {
   await run("no-range", "file");
   await run("retry", "file");
   await run("media/master.m3u8", "hls");
+  await run("media/offset.m3u8", "hls");
   await run("media/master.m3u8", "hls", "complete", 1);
   await run("media/separate.m3u8", "hls");
   await run("media/encrypted.m3u8", "hls");

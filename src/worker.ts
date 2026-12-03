@@ -9,7 +9,7 @@ import {
   Conversion,
 } from "mediabunny";
 import type { Job, Segment } from "./types";
-import { request, humanError, limitConcurrency } from "./net";
+import { request, humanError, limitConcurrency, saveResponse } from "./net";
 import { validateHls, attrs } from "./manifests";
 const limited = limitConcurrency(4);
 let controller: AbortController;
@@ -161,6 +161,8 @@ async function run(job: Job) {
   controller = new AbortController();
   inputs = [];
   conversions = [];
+  let receivedBytes = 0;
+  let emitProgress = () => {};
   let root: FileSystemDirectoryHandle | undefined;
   try {
     root = await navigator.storage.getDirectory();
@@ -220,21 +222,28 @@ async function run(job: Job) {
                   headers: { "Content-Type": "application/vnd.apple.mpegurl" },
                 });
               // Disk-backed responses keep individual network bodies out of the JS heap.
-              const r = await request(url, {
-                ...init,
-                signal: AbortSignal.any([
-                  controller.signal,
-                  ...(init?.signal ? [init.signal] : []),
-                ]),
-              });
               const handle = await dir.getFileHandle(
                 `response-${responseIndex++}`,
                 { create: true },
               );
               const writer = await handle.createWritable();
+              let r: Response;
               try {
-                if (!r.body) throw new Error("媒体响应为空");
-                await r.body.pipeTo(writer, { signal: controller.signal });
+                r = await saveResponse(
+                  url,
+                  {
+                    ...init,
+                    signal: AbortSignal.any([
+                      controller.signal,
+                      ...(init?.signal ? [init.signal] : []),
+                    ]),
+                  },
+                  writer,
+                  (bytes) => {
+                    receivedBytes += bytes;
+                    emitProgress();
+                  },
+                );
               } catch (e) {
                 await writer.abort().catch(() => {});
                 throw e;
@@ -352,20 +361,48 @@ async function run(job: Job) {
       }
       await output.start();
       let last = 0;
-      const duration = await Promise.all(
-        pairs.map((x) => x.input.computeDuration()),
-      );
-      const total = Math.max(...duration);
-      // Advance conversions in lockstep to keep audio/video interleaved and memory bounded.
-      for (let until = 5; until < total + 5; until += 5) {
-        controller.signal.throwIfAborted();
-        await Promise.all(conversions.map((c) => c.execute({ until })));
+      const fractions = conversions.map(() => 0);
+      const times = conversions.map(() => 0);
+      const streaming = job.media.kind === "hls";
+      emitProgress = () => {
         const now = Date.now();
-        if (now - last > 250) {
-          report("无损合并为 MP4", 0.55 + 0.4 * Math.min(until / total, 1));
-          last = now;
-        }
+        if (now - last < 500) return;
+        last = now;
+        const fraction = Math.min(...fractions);
+        const seconds = Math.floor(Math.min(...times));
+        const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+        report(
+          streaming
+            ? `下载并合并 · 已接收 ${(receivedBytes / 1048576).toFixed(1)} MB · 已处理 ${time}`
+            : `无损合并为 MP4 · 已处理 ${time}`,
+          (streaming ? 0 : 0.55) + (streaming ? 0.95 : 0.4) * fraction,
+        );
+      };
+      conversions.forEach((c, i) => {
+        c.onProgress = (fraction, time) => {
+          fractions[i] = Number.isFinite(fraction)
+            ? Math.max(0, Math.min(1, fraction))
+            : 0;
+          times[i] = time;
+          emitProgress();
+        };
+      });
+      emitProgress();
+      // A single conversion already synchronizes its tracks. For separate inputs,
+      // retain bounded interleaving, but finish based on actual EOF rather than raw input timestamps.
+      for (
+        let until = 5;
+        conversions.some((c) => c.state !== "done");
+        until += 5
+      ) {
+        controller.signal.throwIfAborted();
+        await Promise.all(
+          conversions
+            .filter((c) => c.state !== "done")
+            .map((c) => c.execute(conversions.length === 1 ? {} : { until })),
+        );
       }
+      report("正在完成 MP4 文件", 0.96);
       await output.finalize();
       await writer.close();
     } catch (e) {

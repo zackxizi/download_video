@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "网页视频下载器",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "minimum_chrome_version": "116",
   "description": "发现网页中的直链、HLS、DASH 点播视频，在浏览器内无损封装为 MP4。",
   "permissions": [
@@ -17,7 +17,9 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "side_panel": { "default_path": "sidepanel.html" },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_title": "网页视频下载器",
